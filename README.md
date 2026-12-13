@@ -4,8 +4,7 @@ A small retrieval-augmented generation (RAG) assistant that helps a candidate
 answer job-application questions and draft cover letters **using only facts
 from their own CV**.
 
-> Status: working core pipeline with command-line test scripts.
-> A Streamlit interface is planned.
+> Status: working core pipeline, command-line test scripts and a Streamlit interface.
 
 ## How it works
 
@@ -43,6 +42,21 @@ Copy `data/sample_cv.py` to `data/my_cv.py` and replace the chunks and the
 motivation text with your own. `data/my_cv.py` is listed in `.gitignore`, so
 your personal CV is never committed. Without it, the sample CV is used.
 
+## Web app (Streamlit)
+
+```powershell
+streamlit run app.py
+```
+
+Paste a job description, choose "Answer a question" or "Write a cover letter",
+and press Generate. The page also shows which CV excerpts the answer was based on.
+
+- Enter your own Gemini API key in the sidebar, or set `GEMINI_API_KEY` in `.env`.
+- If `data/my_cv.py` does not exist, the app runs in demo mode with a made-up sample CV.
+- The key is sent only to Google's Gemini API and is not written to disk, but it
+  stays in the app's memory while a session is running. If you do not want to
+  trust a hosted demo with a key, use a temporary key or run the app locally.
+  
 ## Try it
 
 ```powershell
