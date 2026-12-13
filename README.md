@@ -6,6 +6,8 @@ from their own CV**.
 
 > Status: working core pipeline, command-line test scripts and a Streamlit interface.
 
+**Live demo:** https://cvmate-ml.streamlit.app (demo mode with a made-up sample CV; you enter your own Gemini API key)
+
 ## How it works
 
 1. The CV is split into short chunks (one idea per chunk: a project, skills, a certificate).
