@@ -1,0 +1,61 @@
+# CVMate
+
+A small retrieval-augmented generation (RAG) assistant that helps a candidate
+answer job-application questions and draft cover letters **using only facts
+from their own CV**.
+
+> Status: working core pipeline with command-line test scripts.
+> A Streamlit interface is planned.
+
+## How it works
+
+1. The CV is split into short chunks (one idea per chunk: a project, skills, a certificate).
+2. Each chunk is turned into an embedding (a vector of numbers) with `gemini-embedding-001`.
+3. For a question and a job description, the most relevant chunks are retrieved with cosine similarity.
+   Retrieval is balanced: the top project chunks plus the top non-project chunks, so projects are not crowded out by generic skill lists.
+4. A Gemini model writes the answer from those chunks only, following strict rules (no invented facts, exact status of items, numbers kept as written, banned inflated words).
+5. Text inside the job description is treated as data, not instructions (basic prompt-injection protection).
+
+## Known limitations
+
+- The model can still paraphrase loosely or over-claim. **Always read the output before sending it.**
+- The prompt-injection check covers a simple attack only; stronger attacks are not tested yet.
+- Cosine scores are close to each other, so ranking is used, not a score threshold.
+- Free-tier Gemini API has daily request limits.
+
+## Setup (Windows PowerShell)
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Create a `.env` file in the project root:
+
+```
+GEMINI_API_KEY=your_key_here
+```
+
+## Use your own CV
+
+Copy `data/sample_cv.py` to `data/my_cv.py` and replace the chunks and the
+motivation text with your own. `data/my_cv.py` is listed in `.gitignore`, so
+your personal CV is never committed. Without it, the sample CV is used.
+
+## Try it
+
+```powershell
+python test_generation.py kubernetes   # a skill missing from the CV: should say "not mentioned"
+python test_generation.py injection    # hidden instruction in the job text: should be ignored
+python test_generation.py answer
+python test_generation.py letter
+```
+
+## Project layout
+
+```
+cvmate/        config, embeddings, retrieval, generation
+data/          sample CV (my_cv.py is git-ignored)
+test_*.py      small scripts to check each part
+```
