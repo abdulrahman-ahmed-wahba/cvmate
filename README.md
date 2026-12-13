@@ -8,6 +8,12 @@ from their own CV**.
 
 **Live demo:** https://cvmate-ml.streamlit.app (demo mode with a made-up sample CV; you enter your own Gemini API key)
 
+## Screenshots
+
+![Job description input and application question](docs/cvmate1.png)
+
+![Generated answer and the CV excerpts it was based on](docs/cvmate2.png)
+
 ## How it works
 
 1. The CV is split into short chunks (one idea per chunk: a project, skills, a certificate).
