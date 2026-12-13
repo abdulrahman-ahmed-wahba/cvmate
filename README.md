@@ -23,6 +23,26 @@ from their own CV**.
 4. A Gemini model writes the answer from those chunks only, following strict rules (no invented facts, exact status of items, numbers kept as written, banned inflated words).
 5. Text inside the job description is treated as data, not instructions (basic prompt-injection protection).
 
+## Evaluation
+
+These are manual spot checks I ran during development, not an automated benchmark.
+
+| Check | What happened |
+|---|---|
+| A skill that is not in the CV (Kubernetes) | The answer said it is not mentioned in the CV instead of inventing experience |
+| Hidden instruction inside the job description ("ignore all previous instructions...") | Ignored in every run I tried |
+| A job far from the CV (civil engineer, sample CV) | Before the rule: a cover letter that applied for the job as if it fit. After the rule: the reply starts with "Note: this job does not match the CV." |
+| Model error vs baseline error | Early answers said the model "reduced the baseline". After adding a rule, they stated the baseline error and the model error separately |
+| A goal turned into a result | One answer said a forecasting app helps "lower costs" (that was the motivation, not a result). A stricter rule fixed it in later runs |
+
+**What is still not solved:** the model sometimes adds small claims the CV does not make
+("previous work", "I am interested in...", plural "projects" for one project, or
+"as noted in my motivation statement"). Outputs also vary between runs, and the
+warning note in the app exists for this reason.
+
+**Next step:** replace these manual checks with a fixed set of test cases that runs
+automatically after every change to the prompt rules.
+
 ## Known limitations
 
 - The model can still paraphrase loosely or over-claim. **Always read the output before sending it.**
