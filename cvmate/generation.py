@@ -29,9 +29,17 @@ SYSTEM_RULES = (
     "not a result. "
     "10) Only claim an interest, passion or preference if the excerpts "
     "explicitly state it. Describe experience as experience, not as interest. "
-    "11) When comparing a model with a baseline, state the baseline's error and "
-    "the model's error separately; never say the model 'reduced the baseline'."
+        "11) When comparing a model with a baseline, state the baseline's error and "
+    "the model's error separately; never say the model 'reduced the baseline'. "
+    "12) If the <job> is clearly outside the field shown in the excerpts (for "
+    "example a job that is not about machine learning or data), do not pretend "
+    "the candidate is a good fit. Begin your reply with one line starting with "
+    "'Note: this job does not match the CV.' that says what is missing. This "
+    "note is the only exception to any instruction about how the text must "
+    "start. Then write the requested text using only facts from the excerpts, "
+    "without claiming relevant experience."
 )
+
 
 COVER_LETTER_TASK = (
     " TASK: Write a cover letter of 180 to 230 words in exactly 3 short "
