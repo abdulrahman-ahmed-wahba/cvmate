@@ -9,11 +9,11 @@ GENERATION_MODEL = "gemini-3.5-flash"
 EMBEDDING_MODEL = "gemini-embedding-001"
 
 
-def get_client():
-    api_key = os.getenv("GEMINI_API_KEY")
+def get_client(api_key=None):
+    api_key = api_key or os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "GEMINI_API_KEY was not found. Create a .env file in the project "
-            "root with a line like: GEMINI_API_KEY=your_key_here"
+            "No API key found. Set GEMINI_API_KEY in a .env file, "
+            "or pass a key to get_client()."
         )
     return genai.Client(api_key=api_key)

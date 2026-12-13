@@ -1,3 +1,6 @@
+import importlib.util
+import os
+
 import streamlit as st
 from google.genai import errors
 
@@ -10,17 +13,40 @@ st.set_page_config(page_title="CVMate", page_icon="📄")
 
 
 @st.cache_resource
-def setup():
-    client = get_client()
+def setup(api_key):
+    client = get_client(api_key)
     chunks, motivation = load_cv()
     vectors = build_index(client, chunks)
     return client, chunks, motivation, vectors
 
 
-client, chunks, motivation, vectors = setup()
-
 st.title("CVMate")
 st.caption("Answers and cover letters built only from facts in your CV.")
+
+using_sample = importlib.util.find_spec("data.my_cv") is None
+if using_sample:
+    st.info(
+        "Demo mode: this app uses a made-up sample CV (Sara Example). "
+        "To use your own CV, run the project locally and add data/my_cv.py "
+        "(see the README)."
+    )
+
+user_key = st.sidebar.text_input(
+    "Gemini API key",
+    type="password",
+    help="Free keys are available in Google AI Studio. This app does not write your key to disk.",
+)
+api_key = user_key or os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    st.info("Enter your Gemini API key in the sidebar to start.")
+    st.stop()
+
+try:
+    client, chunks, motivation, vectors = setup(api_key)
+except errors.APIError as e:
+    st.error(f"Could not start (code {getattr(e, 'code', 'unknown')}). Check that the API key is valid.")
+    st.stop()
 
 job_description = st.text_area("Paste the job description", height=200)
 mode = st.radio("What do you need?", ["Answer a question", "Write a cover letter"])
@@ -51,7 +77,11 @@ if st.button("Generate"):
             with st.expander("CV excerpts used"):
                 for e in excerpts:
                     st.write("- " + e)
-        except errors.ClientError as e:
-            st.error("The API refused the request, probably the free daily limit. Try again later.")
-            st.caption(str(e)[:200])
+        except errors.APIError as e:
+            code = getattr(e, "code", "unknown")
+            st.error(
+                f"The API request failed (code {code}). A 429 usually means the "
+                "free daily limit was reached; a 503 means Google is busy. "
+                "Try again later."
+            )
             
