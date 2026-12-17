@@ -40,8 +40,19 @@ These are manual spot checks I ran during development, not an automated benchmar
 "as noted in my motivation statement"). Outputs also vary between runs, and the
 warning note in the app exists for this reason.
 
-**Next step:** replace these manual checks with a fixed set of test cases that runs
-automatically after every change to the prompt rules.
+**Automated checks:** `evaluate.py` runs fixed cases on the sample CV (a missing skill,
+a hidden instruction, an off-field job, baseline numbers, cover-letter format) and
+prints PASS or FAIL for each one.
+
+```powershell
+python evaluate.py kubernetes   # one case
+python evaluate.py all          # all five cases (5 API requests)
+```
+
+These are simple text checks (the answer must contain or avoid certain phrases). They
+catch regressions after a change to the prompt rules, but they do not judge overall
+quality, and model outputs vary between runs, so rerun a failing case before drawing
+conclusions.
 
 ## Known limitations
 
