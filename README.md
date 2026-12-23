@@ -69,6 +69,12 @@ The CV text is sent to Google using your API key. The app does not save the
 file to disk. The check cannot catch everything (for example, two real
 numbers swapped), so review the chunks.
 
+## CV Builder
+
+Open the **CV Builder** page from the sidebar, fill in the fields, and download
+a one-column Word file. Start a line with `-` to make a bullet point. This page
+does not call the Gemini API.
+
 ## Known limitations
 
 - The model can still paraphrase loosely or over-claim. **Always read the output before sending it.**
