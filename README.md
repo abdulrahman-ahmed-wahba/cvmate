@@ -54,6 +54,21 @@ catch regressions after a change to the prompt rules, but they do not judge over
 quality, and model outputs vary between runs, so rerun a failing case before drawing
 conclusions.
 
+## Upload your CV
+
+Upload a PDF, DOCX or TXT file (up to 5 MB) and click **Use this CV**.
+
+1. The text is extracted in memory (scanned images are not supported).
+2. Email addresses and phone numbers are removed with a pattern match.
+3. Gemini splits the text into typed chunks (project, skills, education, ...).
+4. A code check drops any chunk that has a number not found in the CV, or
+   less than 80% of its words from the CV.
+5. The app shows what it understood, so you can review it.
+
+The CV text is sent to Google using your API key. The app does not save the
+file to disk. The check cannot catch everything (for example, two real
+numbers swapped), so review the chunks.
+
 ## Known limitations
 
 - The model can still paraphrase loosely or over-claim. **Always read the output before sending it.**
