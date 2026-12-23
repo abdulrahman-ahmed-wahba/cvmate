@@ -6,7 +6,10 @@ from google.genai import errors
 from cvmate.config import get_client
 from cvmate.retrieval import build_index
 from cvmate.generation import answer_question, write_cover_letter
+from cvmate.chunks import from_strings
 from data.sample_cv import CHUNKS, MOTIVATION
+
+CHUNKS = from_strings(CHUNKS)
 
 BANNED_WORDS = ["strong", "extensive", "expert", "passionate", "deep", "solid"]
 
