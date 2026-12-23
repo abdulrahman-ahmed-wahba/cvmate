@@ -83,7 +83,7 @@ def answer_question(client, question, job_description, chunks, vectors, motivati
     excerpts = retrieve_balanced(client, query, chunks, vectors)
 
     if any(w in question.lower() for w in MOTIVATION_WORDS):
-        if motivation not in excerpts:
+        if motivation and motivation not in excerpts:
             excerpts = excerpts + [motivation]
 
     response = generate_with_retry(
@@ -97,7 +97,7 @@ def answer_question(client, question, job_description, chunks, vectors, motivati
 
 def write_cover_letter(client, job_description, chunks, vectors, motivation, company="the company"):
     excerpts = retrieve_balanced(client, job_description, chunks, vectors, k_projects=3, k_other=3)
-    if motivation not in excerpts:
+    if motivation and motivation not in excerpts:      
         excerpts = excerpts + [motivation]
 
     response = generate_with_retry(

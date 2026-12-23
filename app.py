@@ -9,6 +9,9 @@ from cvmate.cv_data import load_cv
 from cvmate.retrieval import build_index
 from cvmate.generation import answer_question, write_cover_letter
 
+from cvmate.chunker import chunk_cv
+from cvmate.cv_reader import CVReadError, extract_text
+
 st.set_page_config(page_title="CVMate", page_icon="📄")
 
 
@@ -47,6 +50,33 @@ try:
 except errors.APIError as e:
     st.error(f"Could not start (code {getattr(e, 'code', 'unknown')}). Check that the API key is valid.")
     st.stop()
+
+uploaded = st.file_uploader("Upload your CV (optional)", type=["pdf", "docx", "txt"])
+st.caption("The CV text is sent to Google using your key. Email and phone are removed first.")
+
+if uploaded and st.button("Use this CV"):
+    try:
+        with st.spinner("Reading your CV..."):
+            cv_text = extract_text(uploaded.getvalue(), uploaded.name)
+            new_chunks, warnings = chunk_cv(client, cv_text)
+            if new_chunks:
+                st.session_state["cv"] = (new_chunks, build_index(client, new_chunks), warnings)
+            else:
+                st.error("No usable information was found in this file.")
+    except CVReadError as e:
+        st.error(str(e))
+    except (errors.APIError, ValueError):
+        st.error("Could not process the CV. Try again later.")
+
+if "cv" in st.session_state:
+    chunks, vectors, warnings = st.session_state["cv"]
+    motivation = st.text_area("Why this field? (optional, in your own words)")
+    st.success(f"Using your uploaded CV ({len(chunks)} chunks).")
+    with st.expander("What the app understood from the CV"):
+        for c in chunks:
+            st.write(f"**{c['type']}**: {c['text']}")
+        for w in warnings:
+            st.warning(w)
 
 job_description = st.text_area("Paste the job description", height=200)
 mode = st.radio("What do you need?", ["Answer a question", "Write a cover letter"])
