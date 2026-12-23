@@ -50,7 +50,8 @@ except errors.APIError as e:
     st.error(f"Could not start (code {getattr(e, 'code', 'unknown')}). Check that the API key is valid.")
     st.stop()
 
-uploaded = st.file_uploader("Upload your CV (optional, max 5 MB)", type=["pdf", "docx", "txt"])st.caption("The CV text is sent to Google using your key. Email and phone are removed first.")
+uploaded = st.file_uploader("Upload your CV (optional, max 5 MB)", type=["pdf", "docx", "txt"])
+st.caption("The CV text is sent to Google using your key. Email and phone are removed first.")
 
 if uploaded and st.button("Use this CV"):
     try:
