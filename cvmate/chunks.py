@@ -8,6 +8,8 @@ def classify_text(text):
         return "education"
     if t.startswith("experience"):
         return "experience"
+    if t.startswith("candidate profile"):
+        return "profile"
     return "other"
 
 
