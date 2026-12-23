@@ -28,10 +28,9 @@ st.caption("Answers and cover letters built only from facts in your CV.")
 
 using_sample = importlib.util.find_spec("data.my_cv") is None
 if using_sample:
-    st.info(
-        "Demo mode: this app uses a made-up sample CV (Sara Example). "
-        "To use your own CV, run the project locally and add data/my_cv.py "
-        "(see the README)."
+        st.info(
+        "Demo mode: this app starts with a made-up sample CV (Sara Example). "
+        "Upload your own CV below to use it instead."
     )
 
 user_key = st.sidebar.text_input(
