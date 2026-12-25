@@ -1,6 +1,7 @@
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from google.genai import errors
 from pydantic import BaseModel, Field
+from cvmate.answer_check import check_numbers
 
 from cvmate.chunker import chunk_cv
 from cvmate.chunks import from_strings
@@ -66,7 +67,11 @@ def answer(request: AnswerRequest, x_gemini_key: str = Header()):
         )
     except errors.APIError as e:
         raise gemini_error(e)
-    return {"answer": text, "excerpts": excerpts}
+    return {
+        "answer": text,
+        "excerpts": excerpts,
+        "unsupported_numbers": check_numbers(text, excerpts),
+    }
 
 
 @app.post("/letter")
@@ -83,7 +88,11 @@ def letter(request: LetterRequest, x_gemini_key: str = Header()):
         )
     except errors.APIError as e:
         raise gemini_error(e)
-    return {"letter": text, "excerpts": excerpts}
+    return {
+        "letter": text,
+        "excerpts": excerpts,
+        "unsupported_numbers": check_numbers(text, excerpts),
+    }
 
 
 @app.post("/cv")
