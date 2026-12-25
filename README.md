@@ -8,6 +8,8 @@ from their own CV**.
 
 **Live demo:** https://cvmate-ml.streamlit.app (demo mode with a made-up sample CV; you enter your own Gemini API key)
 
+![CVMate demo](docs/cvmate_v2_demo.gif)
+
 ## Screenshots
 
 ![Job description input and application question](docs/cvmate1.png)
