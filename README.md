@@ -4,7 +4,7 @@ A small retrieval-augmented generation (RAG) assistant that helps a candidate
 answer job-application questions and draft cover letters **using only facts
 from their own CV**.
 
-> Status: working core pipeline, command-line test scripts and a Streamlit interface.
+> Status: working Streamlit app, a FastAPI service (run locally), retrieval and answer checks, and Docker Compose.
 
 **Live demo:** https://cvmate-ml.streamlit.app (demo mode with a made-up sample CV; you enter your own Gemini API key)
 
@@ -18,7 +18,7 @@ from their own CV**.
 
 1. The CV is split into short chunks (one idea per chunk: a project, skills, a certificate).
 2. Each chunk is turned into an embedding (a vector of numbers) with `gemini-embedding-001`.
-3. For a question and a job description, the most relevant chunks are retrieved with cosine similarity.
+3. For a question and a job description, the most relevant chunks are retrieved with cosine similarity, using an in-memory Qdrant collection behind a swappable retriever interface (a NumPy version is kept for comparison).
    Retrieval is balanced: the top project chunks plus the top non-project chunks, so projects are not crowded out by generic skill lists.
 4. A Gemini model writes the answer from those chunks only, following strict rules (no invented facts, exact status of items, numbers kept as written, banned inflated words).
 5. Text inside the job description is treated as data, not instructions (basic prompt-injection protection).
@@ -75,6 +75,72 @@ Open the **CV Builder** page from the sidebar, fill in the fields, and download
 a one-column Word file. Start a line with `-` to make a bullet point. This page
 does not call the Gemini API.
 
+## Retrieval evaluation
+
+`eval_retrieval.py` runs 11 questions against a made-up 12-chunk CV (`data/eval_cv.py`)
+and records where the correct chunk ranks within its group (projects or other).
+
+| Metric | NumPy | Qdrant |
+|---|---|---|
+| Hit@1 | 0.91 | 0.91 |
+| Hit@3 | 1.00 | 1.00 |
+| MRR | 0.95 | 0.95 |
+
+This is a small, easy test set that I wrote myself, so it shows that the two retrievers
+agree and catches regressions. It is not a general accuracy figure. With this few chunks,
+Qdrant is not there for speed.
+
+```powershell
+python eval_retrieval.py
+```
+
+## Answer checks
+
+The API returns two warnings with every answer and cover letter:
+
+- `unsupported_numbers`: numbers in the text that are not in the CV excerpts used.
+- `banned_words`: inflated words such as "expert" or "passionate".
+
+These are simple text checks. They do not catch a real skill attached to the wrong project,
+numbers written as words, or two real numbers swapped.
+
+```powershell
+python test_offline.py        # no API key needed
+python test_answer_check.py   # no API key needed
+```
+
+## API (FastAPI)
+
+```powershell
+python -m uvicorn api:app --reload
+```
+
+Interactive docs: http://127.0.0.1:8000/docs. Send your Gemini key in the `X-Gemini-Key` header.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Status check |
+| `POST /cv` | Upload a PDF, DOCX or TXT file and get typed chunks back |
+| `POST /answer` | Answer an application question |
+| `POST /letter` | Draft a cover letter |
+
+`/answer` and `/letter` accept the `chunks` returned by `/cv` (plus an optional
+`motivation`). Without `chunks`, they use the sample CV. The server does not store CVs.
+
+## Docker
+
+With Docker Desktop running:
+
+```powershell
+docker compose up --build
+```
+
+- Web app: http://localhost:8501 (enter your Gemini key in the sidebar)
+- API: http://localhost:8000/docs
+- Stop with `Ctrl+C`, then `docker compose down`
+
+`.env` and `data/my_cv.py` are left out of the image, so the containers start with the sample CV.
+
 ## Known limitations
 
 - The model can still paraphrase loosely or over-claim. **Always read the output before sending it.**
@@ -129,7 +195,12 @@ python test_generation.py letter
 ## Project layout
 
 ```
-cvmate/        config, embeddings, retrieval, generation
-data/          sample CV (my_cv.py is git-ignored)
-test_*.py      small scripts to check each part
+cvmate/            config, embeddings, retrieval, Qdrant store, generation, checks
+data/              sample and evaluation CVs (my_cv.py is git-ignored)
+app.py, pages/     Streamlit app and CV Builder
+api.py             FastAPI service
+evaluate.py        answer checks that call Gemini
+eval_retrieval.py  retrieval metrics
+compose.yaml       API and web app containers
+test_*.py          small scripts to check each part
 ```
