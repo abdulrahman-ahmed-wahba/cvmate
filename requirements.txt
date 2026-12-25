@@ -5,3 +5,5 @@ streamlit
 pypdf
 python-docx
 qdrant-client
+fastapi
+uvicorn
