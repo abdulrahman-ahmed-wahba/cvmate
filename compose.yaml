@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    image: cvmate
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  ui:
+    image: cvmate
+    command: ["streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    ports:
+      - "127.0.0.1:8501:8501"
+      
