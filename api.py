@@ -1,9 +1,11 @@
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from google.genai import errors
 from pydantic import BaseModel
 
+from cvmate.chunker import chunk_cv
 from cvmate.chunks import from_strings
 from cvmate.config import get_client
+from cvmate.cv_reader import CVReadError, extract_text
 from cvmate.generation import answer_question, write_cover_letter
 from cvmate.retrieval import build_index
 from cvmate.retrievers import QdrantRetriever
@@ -66,3 +68,20 @@ def letter(request: LetterRequest, x_gemini_key: str = Header()):
     except errors.APIError as e:
         raise gemini_error(e)
     return {"letter": text, "excerpts": excerpts}
+
+
+@app.post("/cv")
+def upload_cv(file: UploadFile = File(), x_gemini_key: str = Header()):
+    try:
+        text = extract_text(file.file.read(), file.filename)
+        client = get_client(x_gemini_key)
+        chunks, warnings = chunk_cv(client, text)
+    except CVReadError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Could not process the CV.")
+    except errors.APIError as e:
+        raise gemini_error(e)
+    if not chunks:
+        raise HTTPException(status_code=422, detail="No usable information found.")
+    return {"chunks": chunks, "warnings": warnings}
