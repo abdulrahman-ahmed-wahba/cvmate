@@ -1,8 +1,8 @@
-import re
 import sys
 
 from google.genai import errors
 
+from cvmate.answer_check import check_banned_words
 from cvmate.config import get_client
 from cvmate.retrieval import build_index
 from cvmate.retrievers import QdrantRetriever
@@ -12,7 +12,6 @@ from data.sample_cv import CHUNKS, MOTIVATION
 
 CHUNKS = from_strings(CHUNKS)
 
-BANNED_WORDS = ["strong", "extensive", "expert", "passionate", "deep", "solid"]
 
 ML_JOB = (
     "Junior ML Engineer at a startup building prediction tools. "
@@ -66,8 +65,7 @@ def check(text, case):
     start = case.get("must_start_with")
     if start and not text.strip().lower().startswith(start.lower()):
         problems.append(f'should start with: "{start}"')
-    for w in BANNED_WORDS:
-        if re.search(rf"\b{w}\b", low):
+        for w in check_banned_words(text):
             problems.append(f'banned word: "{w}"')
     return problems
 
