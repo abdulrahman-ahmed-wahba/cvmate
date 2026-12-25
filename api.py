@@ -1,7 +1,7 @@
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from google.genai import errors
 from pydantic import BaseModel, Field
-from cvmate.answer_check import check_numbers
+from cvmate.answer_check import check_banned_words, check_numbers
 
 from cvmate.chunker import chunk_cv
 from cvmate.chunks import from_strings
@@ -71,6 +71,7 @@ def answer(request: AnswerRequest, x_gemini_key: str = Header()):
         "answer": text,
         "excerpts": excerpts,
         "unsupported_numbers": check_numbers(text, excerpts),
+        "banned_words": check_banned_words(text),
     }
 
 
@@ -92,6 +93,7 @@ def letter(request: LetterRequest, x_gemini_key: str = Header()):
         "letter": text,
         "excerpts": excerpts,
         "unsupported_numbers": check_numbers(text, excerpts),
+        "banned_words": check_banned_words(text),
     }
 
 
