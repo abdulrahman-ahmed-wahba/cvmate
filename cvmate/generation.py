@@ -3,7 +3,6 @@ import time
 from google.genai import errors, types
 
 from cvmate.config import GENERATION_MODEL
-from cvmate.retrieval import retrieve_balanced
 
 SYSTEM_RULES = (
     "You are a career assistant that helps candidates apply for "
@@ -78,9 +77,9 @@ def _build_user_message(excerpts, job_description, final_line):
     )
 
 
-def answer_question(client, question, job_description, chunks, vectors, motivation):
+def answer_question(client, question, job_description, retriever, motivation):
     query = question + "\n" + job_description
-    excerpts = retrieve_balanced(client, query, chunks, vectors)
+    excerpts = retriever.search(query)
 
     if any(w in question.lower() for w in MOTIVATION_WORDS):
         if motivation and motivation not in excerpts:
@@ -95,9 +94,9 @@ def answer_question(client, question, job_description, chunks, vectors, motivati
     return excerpts, response.text
 
 
-def write_cover_letter(client, job_description, chunks, vectors, motivation, company="the company"):
-    excerpts = retrieve_balanced(client, job_description, chunks, vectors, k_projects=3, k_other=3)
-    if motivation and motivation not in excerpts:      
+def write_cover_letter(client, job_description, retriever, motivation, company="the company"):
+    excerpts = retriever.search(job_description, k_projects=3, k_other=3)
+    if motivation and motivation not in excerpts:
         excerpts = excerpts + [motivation]
 
     response = generate_with_retry(

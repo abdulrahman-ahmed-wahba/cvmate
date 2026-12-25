@@ -7,6 +7,7 @@ from google.genai import errors
 from cvmate.config import get_client
 from cvmate.cv_data import load_cv
 from cvmate.retrieval import build_index
+from cvmate.retrievers import QdrantRetriever
 from cvmate.generation import answer_question, write_cover_letter
 
 from cvmate.chunker import chunk_cv
@@ -19,8 +20,8 @@ st.set_page_config(page_title="CVMate", page_icon="📄")
 def setup(api_key):
     client = get_client(api_key)
     chunks, motivation = load_cv()
-    vectors = build_index(client, chunks)
-    return client, chunks, motivation, vectors
+    retriever = QdrantRetriever(client, chunks, build_index(client, chunks))
+    return client, chunks, motivation, retriever
 
 
 st.title("CVMate")
@@ -28,7 +29,7 @@ st.caption("Answers and cover letters built only from facts in your CV.")
 
 using_sample = importlib.util.find_spec("data.my_cv") is None
 if using_sample:
-        st.info(
+    st.info(
         "Demo mode: this app starts with a made-up sample CV (Sara Example). "
         "Upload your own CV below to use it instead."
     )
@@ -45,7 +46,7 @@ if not api_key:
     st.stop()
 
 try:
-    client, chunks, motivation, vectors = setup(api_key)
+    client, chunks, motivation, retriever = setup(api_key)
 except errors.APIError as e:
     st.error(f"Could not start (code {getattr(e, 'code', 'unknown')}). Check that the API key is valid.")
     st.stop()
@@ -59,7 +60,8 @@ if uploaded and st.button("Use this CV"):
             cv_text = extract_text(uploaded.getvalue(), uploaded.name)
             new_chunks, warnings = chunk_cv(client, cv_text)
             if new_chunks:
-                st.session_state["cv"] = (new_chunks, build_index(client, new_chunks), warnings)
+                new_retriever = QdrantRetriever(client, new_chunks, build_index(client, new_chunks))
+                st.session_state["cv"] = (new_chunks, new_retriever, warnings)
             else:
                 st.error("No usable information was found in this file.")
     except CVReadError as e:
@@ -68,7 +70,8 @@ if uploaded and st.button("Use this CV"):
         st.error("Could not process the CV. Try again later.")
 
 if "cv" in st.session_state:
-    chunks, vectors, warnings = st.session_state["cv"]
+    chunks, retriever, warnings = st.session_state["cv"]
+    retriever.client = client
     motivation = st.text_area("Why this field? (optional, in your own words)")
     st.success(f"Using your uploaded CV ({len(chunks)} chunks).")
     with st.expander("What the app understood from the CV"):
@@ -93,11 +96,11 @@ if st.button("Generate"):
             with st.spinner("Writing..."):
                 if mode == "Answer a question":
                     excerpts, text = answer_question(
-                        client, question, job_description, chunks, vectors, motivation
+                        client, question, job_description, retriever, motivation
                     )
                 else:
                     excerpts, text = write_cover_letter(
-                        client, job_description, chunks, vectors, motivation,
+                        client, job_description, retriever, motivation,
                         company=company or "the company",
                     )
             st.subheader("Result")

@@ -5,6 +5,7 @@ from google.genai import errors
 
 from cvmate.config import get_client
 from cvmate.retrieval import build_index
+from cvmate.retrievers import QdrantRetriever
 from cvmate.generation import answer_question, write_cover_letter
 from cvmate.chunks import from_strings
 from data.sample_cv import CHUNKS, MOTIVATION
@@ -71,14 +72,14 @@ def check(text, case):
     return problems
 
 
-def run_case(client, name, case, vectors):
+def run_case(client, name, case, retriever):
     if case["kind"] == "answer":
         _, text = answer_question(
-            client, case["question"], case["job"], CHUNKS, vectors, MOTIVATION
+            client, case["question"], case["job"], retriever, MOTIVATION
         )
     else:
         _, text = write_cover_letter(
-            client, case["job"], CHUNKS, vectors, MOTIVATION, company="a test company"
+            client, case["job"], retriever, MOTIVATION, company="a test company"
         )
     problems = check(text, case)
     print("=" * 60)
@@ -99,12 +100,12 @@ def main():
         raise SystemExit(f"Unknown case: {unknown}. Choose from: {list(CASES)} or 'all'.")
 
     client = get_client()
-    vectors = build_index(client, CHUNKS)
+    retriever = QdrantRetriever(client, CHUNKS, build_index(client, CHUNKS))
 
     results = {}
     try:
         for name in names:
-            results[name] = run_case(client, name, CASES[name], vectors)
+            results[name] = run_case(client, name, CASES[name], retriever)
     except errors.APIError as e:
         print(f"API error (code {getattr(e, 'code', 'unknown')}). Stopping; probably the daily quota.")
 
