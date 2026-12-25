@@ -1,6 +1,6 @@
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from google.genai import errors
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from cvmate.chunker import chunk_cv
 from cvmate.chunks import from_strings
@@ -14,19 +14,33 @@ from data.sample_cv import CHUNKS, MOTIVATION
 app = FastAPI(title="CVMate API")
 
 
-class AnswerRequest(BaseModel):
+class Chunk(BaseModel):
+    type: str
+    text: str
+
+
+class CVRequest(BaseModel):
+    job_description: str
+    chunks: list[Chunk] | None = Field(default=None, min_length=1)
+    motivation: str = ""
+
+
+class AnswerRequest(CVRequest):
     question: str
-    job_description: str
 
 
-class LetterRequest(BaseModel):
-    job_description: str
+class LetterRequest(CVRequest):
     company: str = "the company"
 
 
-def make_retriever(client):
-    chunks = from_strings(CHUNKS)
-    return QdrantRetriever(client, chunks, build_index(client, chunks))
+def load_request_cv(client, request):
+    if request.chunks is None:
+        chunks, motivation = from_strings(CHUNKS), MOTIVATION
+    else:
+        chunks = [c.model_dump() for c in request.chunks]
+        motivation = request.motivation
+    retriever = QdrantRetriever(client, chunks, build_index(client, chunks))
+    return retriever, motivation
 
 
 def gemini_error(e):
@@ -42,12 +56,13 @@ def health():
 def answer(request: AnswerRequest, x_gemini_key: str = Header()):
     try:
         client = get_client(x_gemini_key)
+        retriever, motivation = load_request_cv(client, request)
         excerpts, text = answer_question(
             client,
             request.question,
             request.job_description,
-            make_retriever(client),
-            MOTIVATION,
+            retriever,
+            motivation,
         )
     except errors.APIError as e:
         raise gemini_error(e)
@@ -58,11 +73,12 @@ def answer(request: AnswerRequest, x_gemini_key: str = Header()):
 def letter(request: LetterRequest, x_gemini_key: str = Header()):
     try:
         client = get_client(x_gemini_key)
+        retriever, motivation = load_request_cv(client, request)
         excerpts, text = write_cover_letter(
             client,
             request.job_description,
-            make_retriever(client),
-            MOTIVATION,
+            retriever,
+            motivation,
             company=request.company,
         )
     except errors.APIError as e:
